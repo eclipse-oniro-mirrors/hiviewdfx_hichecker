@@ -646,12 +646,20 @@ function markLifecycleEnded(obj: object | null | undefined): void {
   }
 }
 
+function isExcludedAbility(ability): boolean {
+  if (leakWatcherConfig.exclusionList.length === 0 ||
+      !ability || !ability.constructor || !ability.constructor.name) {
+    return false;
+  }
+  let name = ability.constructor.name;
+  return leakWatcherConfig.exclusionList.some(item => item.toLowerCase() === name.toLowerCase());
+}
+
 let lifecycleId;
 function registerAbilityLifecycleCallback() {
   let abilityLifecycleCallback = {
     onAbilityDestroy(ability) {
-      if (appState.isConfigObj &&
-        leakWatcherConfig.exclusionList.some(item => item.toLowerCase() === ability.name.toLowerCase())) {
+      if (appState.isConfigObj && isExcludedAbility(ability)) {
       } else {
         registerObject(ability, '');
       }
@@ -677,6 +685,22 @@ function unregisterAbilityLifecycleCallback() {
   });
 }
 
+function isExcludedWindow(obj): boolean {
+  if (leakWatcherConfig.exclusionList.length === 0 || !obj) {
+    return false;
+  }
+  let name = '';
+  try {
+    let properties = obj.getWindowProperties();
+    name = properties && properties.name ? properties.name : '';
+  } catch (error) {
+    console.log('Get window name failed! ' + error);
+    return false;
+  }
+  return name !== '' &&
+    leakWatcherConfig.exclusionList.some(item => item.toLowerCase() === name.toLowerCase());
+}
+
 function executeRegister(config: MonitorObjectType) {
   retryMonitorObjectTypes = undefined;
   if (config & MonitorObjectType.CUSTOM_COMPONENT) {
@@ -685,6 +709,7 @@ function executeRegister(config: MonitorObjectType) {
         return;
       }
       let obj = weakRef.deref();
+      if (obj === undefined || obj === null) { return; }
       if (appState.isConfigObj && monitorLeakIDandWhitelist(obj)) {
         return;
       }
@@ -693,8 +718,7 @@ function executeRegister(config: MonitorObjectType) {
   }
   if (config & MonitorObjectType.WINDOW) {
     let ret = jsLeakWatcherNative.registerWindowLifeCycleCallback((obj) => {
-      if (appState.isConfigObj && leakWatcherConfig.exclusionList.some(
-        item => obj !== undefined && item.toLowerCase() === obj.getWindowProperties().name.toLowerCase())) {
+      if (appState.isConfigObj && isExcludedWindow(obj)) {
       } else {
         registerObject(obj, '');
       }
