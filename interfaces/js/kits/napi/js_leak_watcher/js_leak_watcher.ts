@@ -730,8 +730,7 @@ function executeRegister(config: MonitorObjectType) {
         MonitorObjectType.WINDOW : retryMonitorObjectTypes | MonitorObjectType.WINDOW;
     }
   }
-    if (config & MonitorObjectType.NODE_CONTAINER ||
-        config & MonitorObjectType.X_COMPONENT) {
+    if (config & MonitorObjectType.NODE_CONTAINER || config & MonitorObjectType.X_COMPONENT) {
     let ret = jsLeakWatcherNative.registerArkUIObjectLifeCycleCallback((weakRef) => {
       if (!weakRef) {
         return;
