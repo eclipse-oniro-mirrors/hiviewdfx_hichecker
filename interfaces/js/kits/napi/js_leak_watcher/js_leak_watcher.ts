@@ -709,7 +709,9 @@ function executeRegister(config: MonitorObjectType) {
         return;
       }
       let obj = weakRef.deref();
-      if (obj === undefined || obj === null) { return; }
+      if (obj === undefined || obj === null) {
+        return;
+      }
       if (appState.isConfigObj && monitorLeakIDandWhitelist(obj)) {
         return;
       }
