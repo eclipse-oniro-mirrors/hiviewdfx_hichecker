@@ -136,16 +136,7 @@ class WindowLifeCycleListener : public OHOS::Rosen::IWindowLifeCycleListener {
 public:
     void OnWindowDestroyed(const OHOS::Rosen::WindowLifeCycleInfo& info, void* jsWindowNapiValue) override
     {
-        napi_handle_scope scope = nullptr;
-        napi_open_handle_scope(env_, &scope);
-        napi_value global = nullptr;
-        napi_get_global(env_, &global);
-        napi_value callback = nullptr;
-        napi_get_reference_value(env_, callbackRef_, &callback);
-        napi_value param = reinterpret_cast<napi_value>(jsWindowNapiValue);
-        napi_value argv[1] = {param};
-        napi_call_function(env_, global, callback, 1, argv, nullptr);
-        napi_close_handle_scope(env_, scope);
+        CallJsCallback(jsWindowNapiValue);
     }
 
     WindowLifeCycleListener() {}
@@ -161,6 +152,7 @@ public:
         callbackRef_ = nullptr;
     }
 private:
+    void CallJsCallback(void* jsWindowNapiValue);
     napi_env env_ = nullptr;
     napi_ref callbackRef_ = nullptr;
 };

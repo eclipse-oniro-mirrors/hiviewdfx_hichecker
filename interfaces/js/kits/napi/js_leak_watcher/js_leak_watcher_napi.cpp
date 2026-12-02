@@ -36,6 +36,32 @@ using namespace OHOS::AppExecFwk;
 using namespace OHOS::Rosen;
 using ArkUIRuntimeCallInfo = panda::JsiRuntimeCallInfo;
 
+namespace {
+class NapiHandleScopeGuard {
+public:
+    explicit NapiHandleScopeGuard(napi_env env) : env_(env) {}
+
+    NapiHandleScopeGuard(const NapiHandleScopeGuard&) = delete;
+    NapiHandleScopeGuard& operator=(const NapiHandleScopeGuard&) = delete;
+
+    ~NapiHandleScopeGuard()
+    {
+        if (scope_ != nullptr) {
+            napi_close_handle_scope(env_, scope_);
+        }
+    }
+
+    bool Open()
+    {
+        return napi_open_handle_scope(env_, &scope_) == napi_ok;
+    }
+
+private:
+    napi_env env_ = nullptr;
+    napi_handle_scope scope_ = nullptr;
+};
+}
+
 struct TsfnContext {
     napi_threadsafe_function tsfn;
 };
@@ -266,6 +292,39 @@ static napi_value UnregisterArkUIObjectLifeCycleCallback(napi_env env, napi_call
         g_callbackRef = nullptr;
     }
     return CreateUndefined(env);
+}
+
+void WindowLifeCycleListener::CallJsCallback(void* jsWindowNapiValue)
+{
+    if (env_ == nullptr || callbackRef_ == nullptr) {
+        return;
+    }
+    NapiHandleScopeGuard scopeGuard(env_);
+    if (!scopeGuard.Open()) {
+        HILOG_ERROR(LOG_CORE, "OnWindowDestroyed napi_open_handle_scope failed");
+        return;
+    }
+    napi_value global = nullptr;
+    if (napi_get_global(env_, &global) != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "OnWindowDestroyed napi_get_global failed");
+        return;
+    }
+    napi_value callback = nullptr;
+    if (napi_get_reference_value(env_, callbackRef_, &callback) != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "OnWindowDestroyed napi_get_reference_value failed");
+        return;
+    }
+    napi_value param = nullptr;
+    if (jsWindowNapiValue != nullptr) {
+        param = reinterpret_cast<napi_value>(jsWindowNapiValue);
+    } else if (napi_get_undefined(env_, &param) != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "OnWindowDestroyed napi_get_undefined failed");
+        return;
+    }
+    napi_value argv[1] = {param};
+    if (napi_call_function(env_, global, callback, 1, argv, nullptr) != napi_ok) {
+        HILOG_ERROR(LOG_CORE, "OnWindowDestroyed napi_call_function failed");
+    }
 }
 
 static napi_value RegisterWindowLifeCycleCallback(napi_env env, napi_callback_info info)

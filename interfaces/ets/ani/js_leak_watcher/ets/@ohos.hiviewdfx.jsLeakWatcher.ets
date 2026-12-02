@@ -100,7 +100,7 @@ export default namespace jsLeakWatcher {
     onAbilityDestroy(ability: UIAbility): void {
       if (appState.isConfigObj) {
         let exclList: string[] = leakWatcherConfig.exclusionList ?? [];
-        let name: string = ability.context.abilityInfo.name;
+        let name: string = getShortClassName(ability);
         let skip: boolean = exclList.some((item: string) => item.toLowerCase() === name.toLowerCase());
         if (skip) { return; }
       }
