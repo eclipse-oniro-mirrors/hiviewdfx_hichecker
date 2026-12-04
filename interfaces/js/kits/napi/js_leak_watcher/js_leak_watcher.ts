@@ -172,6 +172,26 @@ function isLegalDumpPath(filePath: string): boolean {
   return true;
 }
 
+function throwParamError(message: string): void {
+  console.error(message);
+  throw new BusinessError(ERROR_CODE_INVALID_PARAM, message);
+}
+
+function checkParamCount(expectCount: number, actualCount: number): void {
+  if (actualCount !== expectCount) {
+    throwParamError(`Parameter error. Incorrect parameter count. Expected: ${expectCount}, Actual: ${actualCount}`);
+  }
+}
+
+function checkParamValue(value: unknown, index: number, expectedType: string): void {
+  if (value === undefined || value === null) {
+    throwParamError(`Parameter error. Param[${index}] is required. can not be null or undefined`);
+  }
+  if (typeof value !== expectedType) {
+    throwParamError(`Parameter error. Param[${index}] type mismatch. Expected: ${expectedType}, Actual: ${typeof value}`);
+  }
+}
+
 let enabled = false;
 let watchObjMap = new Map();
 let firstDump = true;
@@ -758,7 +778,7 @@ function dumpInnerSync(filePath, needSandBox, isRawHeap) {
     return [];
   }
   if (!fs.accessSync(filePath, fs.AccessModeType.EXIST)) {
-    throw new BusinessError(ERROR_CODE_INVALID_PARAM);
+    throwParamError('Parameter error. The value of Param[0] must be an existing path.');
   }
   try {
     createHeapDumpFile(filePath, isRawHeap, true);
@@ -835,11 +855,11 @@ function shutdownJsLeakWatcher() {
 let jsLeakWatcher = {
   MonitorObjectType: MonitorObjectType,
   LeakWatcherConfig: {} as LeakWatcherConfig,
-  watch: (obj, msg) => {
+  watch: function (obj: object, msg: string) {
     jsLeakWatcherNative.apiRecord('watch');
-    if (obj === undefined || obj === null || msg === undefined || msg === null) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
-    }
+    checkParamCount(2, arguments.length);
+    checkParamValue(obj, 0, 'object');
+    checkParamValue(msg, 1, 'string');
     if (!enabled) {
       return;
     }
@@ -855,21 +875,19 @@ let jsLeakWatcher = {
     let leakObjList = getLeakList();
     return JSON.stringify(leakObjList);
   },
-  dump: (filePath) => {
+  dump: function (filePath: string) {
     jsLeakWatcherNative.apiRecord('dump');
-    if (filePath === undefined || filePath === null) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
-    }
+    checkParamCount(1, arguments.length);
+    checkParamValue(filePath, 0, 'string');
     if (!isLegalDumpPath(filePath)) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
+      throwParamError('Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
     }
     return dumpInnerSync(filePath, false, false);
   },
-  enable: (isEnable) => {
+  enable: function (isEnable: boolean) {
     jsLeakWatcherNative.apiRecord('enable');
-    if (isEnable === undefined || isEnable === null) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
-    }
+    checkParamCount(1, arguments.length);
+    checkParamValue(isEnable, 0, 'boolean');
     enabled = isEnable;
     if (!isEnable) {
       watchObjMap.clear();
