@@ -177,19 +177,8 @@ function throwParamError(message: string): void {
   throw new BusinessError(ERROR_CODE_INVALID_PARAM, message);
 }
 
-function checkParamCount(expectCount: number, actualCount: number): void {
-  if (actualCount !== expectCount) {
-    throwParamError(`Parameter error. Incorrect parameter count. Expected: ${expectCount}, Actual: ${actualCount}`);
-  }
-}
-
-function checkParamValue(value: unknown, index: number, expectedType: string): void {
-  if (value === undefined || value === null) {
-    throwParamError(`Parameter error. Param[${index}] is required. can not be null or undefined`);
-  }
-  if (typeof value !== expectedType) {
-    throwParamError(`Parameter error. Param[${index}] type mismatch. Expected: ${expectedType}, Actual: ${typeof value}`);
-  }
+function throwParamRequiredError(index: number): void {
+  throwParamError(`Parameter error. Param[${index}] is required. can not be null or undefined`);
 }
 
 let enabled = false;
@@ -855,11 +844,14 @@ function shutdownJsLeakWatcher() {
 let jsLeakWatcher = {
   MonitorObjectType: MonitorObjectType,
   LeakWatcherConfig: {} as LeakWatcherConfig,
-  watch: function (obj: object, msg: string) {
+  watch: (obj, msg) => {
     jsLeakWatcherNative.apiRecord('watch');
-    checkParamCount(2, arguments.length);
-    checkParamValue(obj, 0, 'object');
-    checkParamValue(msg, 1, 'string');
+    if (obj === undefined || obj === null) {
+      throwParamRequiredError(0);
+    }
+    if (msg === undefined || msg === null) {
+      throwParamRequiredError(1);
+    }
     if (!enabled) {
       return;
     }
@@ -875,19 +867,21 @@ let jsLeakWatcher = {
     let leakObjList = getLeakList();
     return JSON.stringify(leakObjList);
   },
-  dump: function (filePath: string) {
+  dump: (filePath) => {
     jsLeakWatcherNative.apiRecord('dump');
-    checkParamCount(1, arguments.length);
-    checkParamValue(filePath, 0, 'string');
+    if (filePath === undefined || filePath === null) {
+      throwParamRequiredError(0);
+    }
     if (!isLegalDumpPath(filePath)) {
       throwParamError('Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
     }
     return dumpInnerSync(filePath, false, false);
   },
-  enable: function (isEnable: boolean) {
+  enable: (isEnable) => {
     jsLeakWatcherNative.apiRecord('enable');
-    checkParamCount(1, arguments.length);
-    checkParamValue(isEnable, 0, 'boolean');
+    if (isEnable === undefined || isEnable === null) {
+      throwParamRequiredError(0);
+    }
     enabled = isEnable;
     if (!isEnable) {
       watchObjMap.clear();
