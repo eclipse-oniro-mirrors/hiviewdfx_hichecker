@@ -172,6 +172,15 @@ function isLegalDumpPath(filePath: string): boolean {
   return true;
 }
 
+function throwParamError(message: string): void {
+  console.error(message);
+  throw new BusinessError(ERROR_CODE_INVALID_PARAM, message);
+}
+
+function throwParamRequiredError(index: number): void {
+  throwParamError(`Parameter error. Param[${index}] is required. can not be null or undefined`);
+}
+
 let enabled = false;
 let watchObjMap = new Map();
 let firstDump = true;
@@ -758,7 +767,7 @@ function dumpInnerSync(filePath, needSandBox, isRawHeap) {
     return [];
   }
   if (!fs.accessSync(filePath, fs.AccessModeType.EXIST)) {
-    throw new BusinessError(ERROR_CODE_INVALID_PARAM);
+    throwParamError('Parameter error. The value of Param[0] must be an existing path.');
   }
   try {
     createHeapDumpFile(filePath, isRawHeap, true);
@@ -837,8 +846,11 @@ let jsLeakWatcher = {
   LeakWatcherConfig: {} as LeakWatcherConfig,
   watch: (obj, msg) => {
     jsLeakWatcherNative.apiRecord('watch');
-    if (obj === undefined || obj === null || msg === undefined || msg === null) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
+    if (obj === undefined || obj === null) {
+      throwParamRequiredError(0);
+    }
+    if (msg === undefined || msg === null) {
+      throwParamRequiredError(1);
     }
     if (!enabled) {
       return;
@@ -858,17 +870,17 @@ let jsLeakWatcher = {
   dump: (filePath) => {
     jsLeakWatcherNative.apiRecord('dump');
     if (filePath === undefined || filePath === null) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
+      throwParamRequiredError(0);
     }
     if (!isLegalDumpPath(filePath)) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
+      throwParamError('Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
     }
     return dumpInnerSync(filePath, false, false);
   },
   enable: (isEnable) => {
     jsLeakWatcherNative.apiRecord('enable');
     if (isEnable === undefined || isEnable === null) {
-      throw new BusinessError(ERROR_CODE_INVALID_PARAM);
+      throwParamRequiredError(0);
     }
     enabled = isEnable;
     if (!isEnable) {
