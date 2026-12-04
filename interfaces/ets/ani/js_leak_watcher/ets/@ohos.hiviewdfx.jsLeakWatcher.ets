@@ -177,6 +177,15 @@ export default namespace jsLeakWatcher {
     throw new BusinessError<void>(code, msg);
   }
 
+  function throwParamError(message: string): void {
+    console.error(message);
+    throw new BusinessError<void>(ERROR_CODE_INVALID_PARAM, message);
+  }
+
+  function throwParamRequiredError(index: int): void {
+    throwParamError(`Parameter error. Param[${index}] is required. can not be null or undefined`);
+  }
+
   function isPathTraversal(path: string): boolean {
     if (path.includes('../') || path.includes('..\\')) {
       return true;
@@ -482,7 +491,10 @@ export default namespace jsLeakWatcher {
 
   function dumpInnerSync(filePath: string, needSandBox: boolean, isRawHeap: boolean): string[] {
     if (!enabled) { return []; }
-    if (!fileIo.accessSync(filePath)) { throwBusinessError(ERROR_CODE_INVALID_PARAM); return []; }
+    if (!fileIo.accessSync(filePath)) {
+      throwParamError('Parameter error. The value of Param[0] must be an existing path.');
+      return [];
+    }
     try {
       createHeapDumpFile(filePath, isRawHeap, true);
       let f = fileIo.openSync(filePath + '/' + getHeapBaseName(false) + '.jsleaklist',
@@ -686,15 +698,14 @@ export default namespace jsLeakWatcher {
   }
 
   export function enable(isEnable: boolean): void {
-    if (isEnable === undefined || isEnable === null) { throwBusinessError(ERROR_CODE_INVALID_PARAM); }
+    if (isEnable === undefined || isEnable === null) { throwParamRequiredError(0); }
     enabled = isEnable;
     if (!isEnable) { watchObjMap.clear(); }
   }
 
   export function watch(obj: object, msg: string): void {
-    if (obj === undefined || obj === null || msg === undefined || msg === null) {
-      throwBusinessError(ERROR_CODE_INVALID_PARAM);
-    }
+    if (obj === undefined || obj === null) { throwParamRequiredError(0); }
+    if (msg === undefined || msg === null) { throwParamRequiredError(1); }
     if (!enabled) { return; }
     registerObject(obj, msg);
   }
@@ -705,8 +716,10 @@ export default namespace jsLeakWatcher {
   }
 
   export function dump(filePath: string): string[] {
-    if (filePath === undefined || filePath === null) { throwBusinessError(ERROR_CODE_INVALID_PARAM); }
-    if (!isLegalDumpPath(filePath)) { throwBusinessError(ERROR_CODE_INVALID_PARAM); }
+    if (filePath === undefined || filePath === null) { throwParamRequiredError(0); }
+    if (!isLegalDumpPath(filePath)) {
+      throwParamError('Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
+    }
     return dumpInnerSync(filePath, false, false);
   }
 
