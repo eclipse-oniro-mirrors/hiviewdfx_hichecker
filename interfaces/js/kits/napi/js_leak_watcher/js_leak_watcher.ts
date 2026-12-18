@@ -37,6 +37,7 @@ const ERROR_MSG_CONFIG_INVALID = 'The parameter config invalid. Please check!';
 const ERROR_CODE_CALLBACK_INVALID = 10801003;
 const ERROR_MSG_CALLBACK_INVALID = 'The parameter callback invalid. Please check!';
 const ERROR_MSG_MARK_OBJ_INVALID = 'Parameter error. The parameter must be a user-defined, non-null ArkTS object.';
+const ERROR_CODE_MARK_OBJ_NOT_EXTENSIBLE = 10801004;
 const ERROR_MSG_MARK_OBJ_NOT_EXTENSIBLE = 'Parameter error. The obj is not extensible, and the leak marker cannot be added.';
 const MIN_CHECK_INTERVAL = 90000;
 const LEAK_MARKER_PROPERTY = '__ohosDfxJsLeakMarker';
@@ -636,11 +637,11 @@ interface MarkableObj {
 
 function markLifecycleEnded(obj: object | null | undefined): void {
   if (obj === undefined || obj === null || typeof obj !== 'object') {
-    throw new BusinessError(ERROR_CODE_INVALID_PARAM, ERROR_MSG_MARK_OBJ_INVALID);
+    throwParamError(ERROR_MSG_MARK_OBJ_INVALID);
   }
   let target = obj as MarkableObj;
   if (!Object.isExtensible(target)) {
-    throw new BusinessError(ERROR_CODE_INVALID_PARAM, ERROR_MSG_MARK_OBJ_NOT_EXTENSIBLE);
+    throwParamError(ERROR_CODE_MARK_OBJ_NOT_EXTENSIBLE);
   }
   if (Object.prototype.hasOwnProperty.call(target, LEAK_MARKER_PROPERTY)) {
     return;
