@@ -173,13 +173,14 @@ function isLegalDumpPath(filePath: string): boolean {
   return true;
 }
 
-function throwParamError(message: string): void {
-  console.error(message);
-  throw new BusinessError(ERROR_CODE_INVALID_PARAM, message);
+function throwParamError(code: number, message: string): void {
+  console.error(`errorCode: ${code}, errorMsg: ${message}`);
+  throw new BusinessError(code, message);
 }
 
 function throwParamRequiredError(index: number): void {
-  throwParamError(`Parameter error. Param[${index}] is required. can not be null or undefined`);
+  throwParamError(ERROR_CODE_INVALID_PARAM,
+    `Parameter error. Param[${index}] is required. can not be null or undefined`);
 }
 
 let enabled = false;
@@ -421,7 +422,7 @@ function startDumptask(filePath, callback): void {
       return item.hash === isDuplicateLeakList.hash;
     });
   if (hashEqual) {
-    console.log("No new leakage objects were added.");
+    console.log('No new leakage objects were added.');
     return;
   }
   appState.intersection = getLeakList().filter(item1 =>
@@ -637,11 +638,11 @@ interface MarkableObj {
 
 function markLifecycleEnded(obj: object | null | undefined): void {
   if (obj === undefined || obj === null || typeof obj !== 'object') {
-    throwParamError(ERROR_MSG_MARK_OBJ_INVALID);
+    throwParamError(ERROR_CODE_INVALID_PARAM, ERROR_MSG_MARK_OBJ_INVALID);
   }
   let target = obj as MarkableObj;
   if (!Object.isExtensible(target)) {
-    throwParamError(ERROR_CODE_MARK_OBJ_NOT_EXTENSIBLE);
+    throwParamError(ERROR_CODE_MARK_OBJ_NOT_EXTENSIBLE, ERROR_MSG_MARK_OBJ_NOT_EXTENSIBLE);
   }
   if (Object.prototype.hasOwnProperty.call(target, LEAK_MARKER_PROPERTY)) {
     return;
@@ -768,7 +769,8 @@ function dumpInnerSync(filePath, needSandBox, isRawHeap) {
     return [];
   }
   if (!fs.accessSync(filePath, fs.AccessModeType.EXIST)) {
-    throwParamError('Parameter error. The value of Param[0] must be an existing path.');
+    throwParamError(ERROR_CODE_INVALID_PARAM,
+      'Parameter error. The value of Param[0] must be an existing path.');
   }
   try {
     createHeapDumpFile(filePath, isRawHeap, true);
@@ -874,7 +876,8 @@ let jsLeakWatcher = {
       throwParamRequiredError(0);
     }
     if (!isLegalDumpPath(filePath)) {
-      throwParamError('Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
+      throwParamError(ERROR_CODE_INVALID_PARAM,
+        'Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
     }
     return dumpInnerSync(filePath, false, false);
   },
