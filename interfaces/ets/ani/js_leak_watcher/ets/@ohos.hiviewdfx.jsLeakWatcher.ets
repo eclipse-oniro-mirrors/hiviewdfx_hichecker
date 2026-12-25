@@ -177,7 +177,7 @@ export default namespace jsLeakWatcher {
     throw new BusinessError<void>(code, msg);
   }
 
-  function throwParamError(code: number, message: string): void {
+  function throwParamError(code: int, message: string): void {
     console.error(`errorCode: ${code}, errorMsg: ${message}`);
     throw new BusinessError<void>(code, message);
   }
