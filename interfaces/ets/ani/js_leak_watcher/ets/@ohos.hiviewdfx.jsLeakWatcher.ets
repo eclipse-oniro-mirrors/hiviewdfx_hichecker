@@ -177,13 +177,14 @@ export default namespace jsLeakWatcher {
     throw new BusinessError<void>(code, msg);
   }
 
-  function throwParamError(message: string): void {
-    console.error(message);
-    throw new BusinessError<void>(ERROR_CODE_INVALID_PARAM, message);
+  function throwParamError(code: int, message: string): void {
+    console.error(`errorCode: ${code}, errorMsg: ${message}`);
+    throw new BusinessError<void>(code, message);
   }
 
   function throwParamRequiredError(index: int): void {
-    throwParamError(`Parameter error. Param[${index}] is required. can not be null or undefined`);
+    throwParamError(ERROR_CODE_INVALID_PARAM,
+      `Parameter error. Param[${index}] is required. can not be null or undefined`);
   }
 
   function isPathTraversal(path: string): boolean {
@@ -492,7 +493,8 @@ export default namespace jsLeakWatcher {
   function dumpInnerSync(filePath: string, needSandBox: boolean, isRawHeap: boolean): string[] {
     if (!enabled) { return []; }
     if (!fileIo.accessSync(filePath)) {
-      throwParamError('Parameter error. The value of Param[0] must be an existing path.');
+      throwParamError(ERROR_CODE_INVALID_PARAM,
+        'Parameter error. The value of Param[0] must be an existing path.');
       return [];
     }
     try {
@@ -718,7 +720,8 @@ export default namespace jsLeakWatcher {
   export function dump(filePath: string): string[] {
     if (filePath === undefined || filePath === null) { throwParamRequiredError(0); }
     if (!isLegalDumpPath(filePath)) {
-      throwParamError('Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
+      throwParamError(ERROR_CODE_INVALID_PARAM,
+        'Parameter error. The value of Param[0] must be a legal path and must not contain "..".');
     }
     return dumpInnerSync(filePath, false, false);
   }
